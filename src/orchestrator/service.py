@@ -169,8 +169,29 @@ def _publish_event(vin: str, result: dict) -> None:
         logger.warning("Event publish failed for VIN %s: %s", vin, type(exc).__name__)
 
 
+RETRY_MAX_ATTEMPTS = 3
+RETRY_BACKOFF_BASE_MS = 100  # exponential: 100ms, 200ms, 400ms
+
+
+def _retry_on_transient(fn, max_attempts: int = RETRY_MAX_ATTEMPTS):
+    """Retry a backend call with exponential backoff on transient (5xx) failures."""
+    import time as _time
+
+    last_result = None
+    for attempt in range(max_attempts):
+        result = fn()
+        if result.get("statusCode", 500) < 500:
+            return result
+        last_result = result
+        if attempt < max_attempts - 1:
+            backoff_ms = RETRY_BACKOFF_BASE_MS * (2 ** attempt)
+            _time.sleep(backoff_ms / 1000)
+            logger.info("Retrying backend call (attempt %d/%d)", attempt + 2, max_attempts)
+    return last_result
+
+
 def _call_backends_parallel(vin: str, year: int, make: str, model: str, mileage: int, condition: str) -> dict:
-    """Call all 4 backends in parallel with timeout."""
+    """Call all 4 backends in parallel with timeout and retry for transient failures."""
     results = {
         "nhtsa": None,
         "trim": None,
@@ -179,13 +200,13 @@ def _call_backends_parallel(vin: str, year: int, make: str, model: str, mileage:
     }
 
     def call_nhtsa():
-        return nhtsa_vpic.handler({"vin": vin}, None)
+        return _retry_on_transient(lambda: nhtsa_vpic.handler({"vin": vin}, None))
 
     def call_trim():
         return trim_package.handler({"year": year, "make": make, "model": model}, None)
 
     def call_recall():
-        return recall_safety.handler({"year": year, "make": make, "model": model}, None)
+        return _retry_on_transient(lambda: recall_safety.handler({"year": year, "make": make, "model": model}, None))
 
     def call_valuation():
         return market_valuation.handler({

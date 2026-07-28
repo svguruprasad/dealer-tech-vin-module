@@ -5,8 +5,11 @@ and formats the response. All business logic lives in service.py.
 """
 
 import json
+import logging
 
 from .service import decode_vin
+
+logger = logging.getLogger(__name__)
 
 
 def handler(event, context):
@@ -21,7 +24,11 @@ def handler(event, context):
     mileage = body.get("mileage", 50000)
     condition = body.get("condition", "good")
 
-    result = decode_vin(vin, mileage, condition)
+    try:
+        result = decode_vin(vin, mileage, condition)
+    except Exception as exc:
+        logger.warning("Unexpected error decoding VIN %s: %s", vin, type(exc).__name__)
+        return _response(500, {"error": "INTERNAL_ERROR", "message": "An unexpected error occurred"})
 
     if not result["success"]:
         return _response(400, {
