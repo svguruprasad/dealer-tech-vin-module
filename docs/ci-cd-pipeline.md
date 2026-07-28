@@ -33,8 +33,8 @@ Runs locally before code is pushed:
 ## Stage 2: Build
 
 ```yaml
-- python -m pip install -e ".[dev]"
-- python -m pip install -r infra/requirements.txt
+- uv sync --all-extras
+- uv run pip install -r infra/requirements.txt
 - cd infra && cdk synth  # validate CDK compiles to CloudFormation
 ```
 
@@ -43,8 +43,8 @@ Runs locally before code is pushed:
 ## Stage 3: Test
 
 ```yaml
-- python -m pytest tests/unit/ -v --cov=src --cov-fail-under=80
-- python -m pytest tests/integration/ -v
+- uv run pytest tests/unit/ -v --cov=src --cov-fail-under=80
+- uv run pytest tests/integration/ -v
 ```
 
 **Gate:** All tests pass. Coverage >= 80% on `src/`.
@@ -66,7 +66,7 @@ Runs locally before code is pushed:
 - cfn-lint cdk.out/*.template.json
 
 # Dependency audit
-- pip-audit
+- uv run pip-audit
 ```
 
 **Gate:** No CRITICAL or HIGH findings unresolved. Medium findings must have documented justification.

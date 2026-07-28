@@ -44,7 +44,7 @@ A reliable VIN decoder module that parses, validates, and enriches Vehicle Ident
 
 ## Prerequisites
 
-- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) (Python package manager — handles Python version + dependencies)
 - AWS CDK CLI v2 (`npm install -g aws-cdk`)
 - AWS credentials configured for the sandbox account
 - Node.js 18+ (for CDK)
@@ -54,18 +54,16 @@ A reliable VIN decoder module that parses, validates, and enriches Vehicle Ident
 ```bash
 # Clone and set up
 cd dealer-tech-vin-module
-python3 -m venv .venv
-source .venv/bin/activate
 
-# Install dependencies
-pip install -r infra/requirements.txt
-pip install -e ".[dev]"
+# Install dependencies (uv handles Python 3.12 automatically)
+uv sync --all-extras
 
-# Run tests (31 tests, <1 second)
-python3 -m pytest tests/ -v
+# Run tests (53 tests, <1 second)
+uv run pytest tests/ -v
 
 # Deploy to sandbox
 cd infra
+uv run pip install -r requirements.txt
 cdk bootstrap   # first time only
 cdk deploy
 
@@ -135,16 +133,16 @@ Each swap is independent — replace one at a time while others remain mocked. T
 
 ```bash
 # Unit tests (fast, no AWS needed)
-python3 -m pytest tests/unit/ -v
+uv run pytest tests/unit/ -v
 
 # With coverage
-python3 -m pytest tests/ --cov=src --cov-report=term-missing
+uv run pytest tests/ --cov=src --cov-report=term-missing
 
 # Lint
-ruff check src/ tests/
+uv run ruff check src/ tests/
 
 # Type check
-mypy src/
+uv run mypy src/
 ```
 
 ## Teardown

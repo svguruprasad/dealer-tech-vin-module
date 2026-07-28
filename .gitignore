@@ -7,6 +7,7 @@ dist/
 build/
 .venv/
 venv/
+.python-version
 
 # CDK
 cdk.out/
@@ -27,6 +28,6 @@ Thumbs.db
 htmlcov/
 .pytest_cache/
 
-# Environment
+# Secrets (never commit)
 .env
 .env.local
