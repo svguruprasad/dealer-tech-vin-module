@@ -7,7 +7,7 @@ and formats the response. All business logic lives in service.py.
 import json
 import logging
 
-from .service import decode_vin
+from .service import decode_vin, DEFAULT_MILEAGE, DEFAULT_CONDITION
 
 logger = logging.getLogger(__name__)
 
@@ -21,8 +21,8 @@ def handler(event, context):
         body = event
 
     vin = body.get("vin", "")
-    mileage = body.get("mileage", 50000)
-    condition = body.get("condition", "good")
+    mileage = body.get("mileage", DEFAULT_MILEAGE)
+    condition = body.get("condition", DEFAULT_CONDITION)
 
     try:
         result = decode_vin(vin, mileage, condition)

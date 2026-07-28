@@ -22,6 +22,9 @@ logger = logging.getLogger(__name__)
 BACKEND_TIMEOUT_SECONDS = 3.0
 CACHE_TTL_SECONDS = 86400 * 30  # 30 days
 MIN_BACKENDS_FOR_CACHE = 3  # cache result if at least 3 of 4 backends succeed
+DEFAULT_MILEAGE = 50000  # average US vehicle mileage assumption for valuation
+DEFAULT_CONDITION = "good"
+FALLBACK_MODEL_YEAR = 2022  # used when VIN year code cannot be resolved
 
 _dynamodb = None
 _eventbridge = None
@@ -47,7 +50,7 @@ def _get_eventbridge_client():
     return _eventbridge, bus_name
 
 
-def decode_vin(vin: str, mileage: int = 50000, condition: str = "good") -> dict:
+def decode_vin(vin: str, mileage: int = DEFAULT_MILEAGE, condition: str = DEFAULT_CONDITION) -> dict:
     """Execute the full VIN decode workflow.
 
     1. Validate and structurally decode the VIN
@@ -80,7 +83,7 @@ def decode_vin(vin: str, mileage: int = 50000, condition: str = "good") -> dict:
         return {"success": True, "data": cached}
 
     vehicle_info = structure_result["vehicle_info"]
-    year = vehicle_info["model_years"][0] if vehicle_info["model_years"] else 2022
+    year = vehicle_info["model_years"][0] if vehicle_info["model_years"] else FALLBACK_MODEL_YEAR
     make = vehicle_info["manufacturer"] or "Unknown"
     model = "Unknown"
 

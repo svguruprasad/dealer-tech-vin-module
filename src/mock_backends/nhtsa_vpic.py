@@ -78,7 +78,7 @@ def _generate_synthetic_response(vin: str) -> dict:
     fuel_types = ["Gasoline", "Diesel", "Electric", "Hybrid"]
     body_classes = ["Sedan", "SUV", "Pickup Truck", "Coupe", "Hatchback", "Crossover"]
 
-    year_code = vin[9] if len(vin) >= 10 else "T"
+    year_code = vin[9] if len(vin) >= 10 else "T"  # position 10 holds model year code
     year = SYNTHETIC_BASE_YEAR + (ord(year_code) % SYNTHETIC_YEAR_RANGE)
 
     return {

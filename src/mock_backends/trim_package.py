@@ -11,6 +11,12 @@ import json
 import os
 import time
 
+# Synthetic MSRP generation parameters
+BASE_MSRP = 28000  # starting MSRP for average vehicle
+MSRP_VARIANCE_STEPS = 30  # number of $1000 steps for seed variation
+MSRP_STEP_DOLLARS = 1000  # dollar increment per step
+
+
 def handler(event, context):
     """Lambda handler for Trim/Package DB mock."""
     latency_ms = int(os.environ.get("TRIM_LATENCY_MS", "50"))
@@ -56,7 +62,7 @@ def _generate_synthetic_response(year: int, make: str, model: str) -> dict:
 
     selected_trim = trim_levels[seed % len(trim_levels)]
     selected_packages = [packages[i] for i in range(seed % 3 + 1)]
-    base_msrp = 28000 + (seed % 30) * 1000
+    base_msrp = BASE_MSRP + (seed % MSRP_VARIANCE_STEPS) * MSRP_STEP_DOLLARS
 
     return {
         "year": year,

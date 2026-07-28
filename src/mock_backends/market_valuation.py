@@ -11,6 +11,9 @@ import json
 import os
 import time
 
+# Defaults
+DEFAULT_MILEAGE = 50000  # average US vehicle mileage assumption
+
 # Synthetic valuation model parameters
 CURRENT_YEAR = 2026
 BASE_VALUE = 35000  # starting MSRP for average vehicle in synthetic data
@@ -38,6 +41,11 @@ TRADE_IN_FACTOR = 0.88  # dealer trade-in offer
 MIN_DAYS_ON_MARKET = 25  # fastest-moving vehicles
 DAYS_ON_MARKET_VARIANCE = 40  # range above minimum (25-65 days)
 
+# Demand score generation: produces scores in 0.4-0.9 range
+DEMAND_SCORE_BASE = 0.4
+DEMAND_SCORE_STEPS = 6  # number of 0.1 increments above base
+DEMAND_SCORE_INCREMENT = 10  # divisor to convert step to decimal (step / 10 = 0.1)
+
 
 def handler(event, context):
     """Lambda handler for Market Valuation mock."""
@@ -47,7 +55,7 @@ def handler(event, context):
     year = event.get("year")
     make = event.get("make", "")
     model = event.get("model", "")
-    mileage = event.get("mileage", 50000)
+    mileage = event.get("mileage", DEFAULT_MILEAGE)
     condition = event.get("condition", "good")
 
     if not make or not model:
@@ -95,6 +103,6 @@ def _generate_synthetic_response(year: int, make: str, model: str, mileage: int,
         "trade_in_value": trade_in,
         "price_trend": trend,
         "days_on_market_avg": MIN_DAYS_ON_MARKET + (seed % DAYS_ON_MARKET_VARIANCE),
-        "demand_score": round(0.4 + (seed % 6) / 10, 1),
+        "demand_score": round(DEMAND_SCORE_BASE + (seed % DEMAND_SCORE_STEPS) / DEMAND_SCORE_INCREMENT, 1),
         "source": "market_valuation_mock",
     }
