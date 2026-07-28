@@ -12,6 +12,10 @@ import os
 import time
 import random
 
+# Synthetic recall generation: produces 0 to MAX-1 recalls per vehicle
+MAX_SYNTHETIC_RECALLS = 4  # generates 0-3 recalls deterministically from seed
+
+
 def handler(event, context):
     """Lambda handler for Recall/Safety mock."""
     latency_ms = int(os.environ.get("RECALL_LATENCY_MS", "150"))
@@ -84,7 +88,7 @@ def _generate_synthetic_response(year: int, make: str, model: str) -> dict:
     ]
 
     # Deterministic recall count: 0-3 based on seed
-    recall_count = seed % 4
+    recall_count = seed % MAX_SYNTHETIC_RECALLS
     open_recalls = recall_pool[:recall_count]
 
     # Safety ratings 1-5

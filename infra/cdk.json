@@ -17,6 +17,23 @@
     "@aws-cdk/core:checkSecretUsage": true,
     "@aws-cdk/core:target-partitions": ["aws"],
     "@aws-cdk/aws-iam:minimizePolicies": true,
-    "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true
+    "@aws-cdk/aws-apigateway:usagePlanKeyOrderInsensitiveId": true,
+
+    "tableName": "vin-decode-cache",
+    "eventBusName": "vin-decode-events",
+    "functionNamePrefix": "vin-decoder",
+    "stateMachineName": "vin-decoder-parallel-workflow",
+    "dashboardName": "VinDecoder-Operations",
+    "apiStageName": "v1",
+
+    "orchestratorTimeoutSeconds": 10,
+    "backendTimeoutSeconds": 5,
+    "lambdaMemorySize": 256,
+
+    "throttlingRateLimit": 100,
+    "throttlingBurstLimit": 50,
+    "quotaLimit": 10000,
+
+    "logRetentionDays": 7
   }
 }

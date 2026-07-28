@@ -9,8 +9,14 @@ Resources:
 - S3 bucket for synthetic VIN response data
 - CloudWatch custom dashboard
 - X-Ray tracing on all Lambdas and API Gateway
+
+Holmes remediation:
+- Monolithic stack broken into logical CDK Constructs
+- Hardcoded resource names externalized to CDK context (cdk.json)
+- Operational params externalized to a config dataclass
 """
 
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import aws_cdk as cdk
@@ -21,7 +27,6 @@ from aws_cdk import (
     aws_cloudwatch as cw,
     aws_dynamodb as dynamodb,
     aws_events as events,
-    aws_iam as iam,
     aws_lambda as lambda_,
     aws_logs as logs,
     aws_s3 as s3,
@@ -34,50 +39,118 @@ from constructs import Construct
 SRC_DIR = Path(__file__).resolve().parent.parent.parent / "src"
 
 
-class VinDecoderStack(cdk.Stack):
-    """Main stack containing all VIN Decoder resources."""
+# ------------------------------------------------------------------
+# Configuration dataclass — operational params externalized
+# ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class VinDecoderConfig:
+    """Operational configuration for the VIN Decoder stack.
+
+    All values can be overridden via CDK context in cdk.json.
+    """
+
+    # Resource names
+    table_name: str = "vin-decode-cache"
+    event_bus_name: str = "vin-decode-events"
+    function_name_prefix: str = "vin-decoder"
+    state_machine_name: str = "vin-decoder-parallel-workflow"
+    dashboard_name: str = "VinDecoder-Operations"
+    api_stage_name: str = "v1"
+
+    # Lambda operational params
+    orchestrator_timeout_seconds: int = 10
+    backend_timeout_seconds: int = 5
+    lambda_memory_size: int = 256
+
+    # API Gateway throttling and quota
+    throttling_rate_limit: int = 100
+    throttling_burst_limit: int = 50
+    quota_limit: int = 10000
+
+    # Observability
+    log_retention_days: int = 7
+
+    # Backend function names
+    backend_names: tuple[str, ...] = field(
+        default_factory=lambda: (
+            "nhtsa_vpic",
+            "trim_package",
+            "recall_safety",
+            "market_valuation",
+        )
+    )
+
+    @classmethod
+    def from_context(cls, node: cdk.App | Construct) -> "VinDecoderConfig":
+        """Build config from CDK context with defaults."""
+
+        def _ctx(key: str, default):
+            value = node.node.try_get_context(key)
+            return value if value is not None else default
+
+        defaults = cls()
+        return cls(
+            table_name=_ctx("tableName", defaults.table_name),
+            event_bus_name=_ctx("eventBusName", defaults.event_bus_name),
+            function_name_prefix=_ctx(
+                "functionNamePrefix", defaults.function_name_prefix
+            ),
+            state_machine_name=_ctx(
+                "stateMachineName", defaults.state_machine_name
+            ),
+            dashboard_name=_ctx("dashboardName", defaults.dashboard_name),
+            api_stage_name=_ctx("apiStageName", defaults.api_stage_name),
+            orchestrator_timeout_seconds=int(
+                _ctx(
+                    "orchestratorTimeoutSeconds",
+                    defaults.orchestrator_timeout_seconds,
+                )
+            ),
+            backend_timeout_seconds=int(
+                _ctx(
+                    "backendTimeoutSeconds",
+                    defaults.backend_timeout_seconds,
+                )
+            ),
+            lambda_memory_size=int(
+                _ctx("lambdaMemorySize", defaults.lambda_memory_size)
+            ),
+            throttling_rate_limit=int(
+                _ctx("throttlingRateLimit", defaults.throttling_rate_limit)
+            ),
+            throttling_burst_limit=int(
+                _ctx("throttlingBurstLimit", defaults.throttling_burst_limit)
+            ),
+            quota_limit=int(_ctx("quotaLimit", defaults.quota_limit)),
+            log_retention_days=int(
+                _ctx("logRetentionDays", defaults.log_retention_days)
+            ),
+            backend_names=defaults.backend_names,
+        )
+
+
+# ------------------------------------------------------------------
+# Construct: Data Layer (DynamoDB + EventBridge + S3)
+# ------------------------------------------------------------------
+
+
+class DataLayerConstruct(Construct):
+    """Groups data-related resources: DynamoDB cache, EventBridge bus, S3 bucket."""
 
     def __init__(
-        self, scope: Construct, construct_id: str, **kwargs
+        self,
+        scope: Construct,
+        construct_id: str,
+        config: VinDecoderConfig,
     ) -> None:
-        super().__init__(scope, construct_id, **kwargs)
+        super().__init__(scope, construct_id)
 
-        # --- DynamoDB: Decode result cache ---
-        self.table = self._create_dynamodb_table()
-
-        # --- EventBridge: Custom event bus ---
-        self.event_bus = self._create_event_bus()
-
-        # --- S3: Synthetic VIN response data ---
-        self.data_bucket = self._create_data_bucket()
-
-        # --- Lambda: Mock backend functions ---
-        self.backend_functions = self._create_backend_lambdas()
-
-        # --- Step Functions: Parallel orchestration ---
-        self.state_machine = self._create_state_machine()
-
-        # --- Lambda: Orchestrator ---
-        self.orchestrator_fn = self._create_orchestrator_lambda()
-
-        # --- API Gateway: REST API ---
-        self.api = self._create_api_gateway()
-
-        # --- CloudWatch: Custom dashboard ---
-        self._create_dashboard()
-
-        # --- Outputs ---
-        self._create_outputs()
-
-    # ------------------------------------------------------------------
-    # DynamoDB
-    # ------------------------------------------------------------------
-
-    def _create_dynamodb_table(self) -> dynamodb.Table:
-        table = dynamodb.Table(
+        self.table = dynamodb.Table(
             self,
             "VinDecodeCache",
-            table_name="vin-decode-cache",
+            table_name=config.table_name,
             partition_key=dynamodb.Attribute(
                 name="vin", type=dynamodb.AttributeType.STRING
             ),
@@ -86,28 +159,15 @@ class VinDecoderStack(cdk.Stack):
             removal_policy=RemovalPolicy.DESTROY,
             point_in_time_recovery=False,
         )
-        return table
 
-    # ------------------------------------------------------------------
-    # EventBridge
-    # ------------------------------------------------------------------
-
-    def _create_event_bus(self) -> events.EventBus:
-        bus = events.EventBus(
+        self.event_bus = events.EventBus(
             self,
             "VinDecodeEventBus",
-            event_bus_name="vin-decode-events",
+            event_bus_name=config.event_bus_name,
         )
-        # Sandbox: allow cleanup
-        bus.apply_removal_policy(RemovalPolicy.DESTROY)
-        return bus
+        self.event_bus.apply_removal_policy(RemovalPolicy.DESTROY)
 
-    # ------------------------------------------------------------------
-    # S3
-    # ------------------------------------------------------------------
-
-    def _create_data_bucket(self) -> s3.Bucket:
-        bucket = s3.Bucket(
+        self.data_bucket = s3.Bucket(
             self,
             "SyntheticDataBucket",
             bucket_name=None,  # auto-generated
@@ -116,52 +176,111 @@ class VinDecoderStack(cdk.Stack):
             block_public_access=s3.BlockPublicAccess.BLOCK_ALL,
             encryption=s3.BucketEncryption.S3_MANAGED,
         )
-        return bucket
 
-    # ------------------------------------------------------------------
-    # Lambda: Mock Backends
-    # ------------------------------------------------------------------
 
-    def _create_backend_lambdas(self) -> dict[str, lambda_.Function]:
-        backend_names = [
-            "nhtsa_vpic",
-            "trim_package",
-            "recall_safety",
-            "market_valuation",
-        ]
+# ------------------------------------------------------------------
+# Construct: Compute Layer (Lambdas + Step Functions)
+# ------------------------------------------------------------------
 
-        functions: dict[str, lambda_.Function] = {}
 
-        for name in backend_names:
+_LOG_RETENTION_MAP = {
+    1: logs.RetentionDays.ONE_DAY,
+    3: logs.RetentionDays.THREE_DAYS,
+    5: logs.RetentionDays.FIVE_DAYS,
+    7: logs.RetentionDays.ONE_WEEK,
+    14: logs.RetentionDays.TWO_WEEKS,
+    30: logs.RetentionDays.ONE_MONTH,
+    60: logs.RetentionDays.TWO_MONTHS,
+    90: logs.RetentionDays.THREE_MONTHS,
+    180: logs.RetentionDays.SIX_MONTHS,
+    365: logs.RetentionDays.ONE_YEAR,
+}
+
+
+def _resolve_log_retention(days: int) -> logs.RetentionDays:
+    """Map integer days to the nearest CDK RetentionDays enum value."""
+    if days in _LOG_RETENTION_MAP:
+        return _LOG_RETENTION_MAP[days]
+    # Fall back to the closest lower bound
+    valid = sorted(_LOG_RETENTION_MAP.keys())
+    for v in reversed(valid):
+        if days >= v:
+            return _LOG_RETENTION_MAP[v]
+    return logs.RetentionDays.ONE_DAY
+
+
+class ComputeLayerConstruct(Construct):
+    """Groups compute resources: backend Lambdas, orchestrator Lambda, Step Functions."""
+
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        config: VinDecoderConfig,
+        data_layer: DataLayerConstruct,
+    ) -> None:
+        super().__init__(scope, construct_id)
+
+        log_retention = _resolve_log_retention(config.log_retention_days)
+
+        # --- Backend Lambda functions ---
+        self.backend_functions: dict[str, lambda_.Function] = {}
+        for name in config.backend_names:
             fn = lambda_.Function(
                 self,
                 f"Backend-{name}",
-                function_name=f"vin-decoder-{name.replace('_', '-')}",
+                function_name=f"{config.function_name_prefix}-{name.replace('_', '-')}",
                 runtime=lambda_.Runtime.PYTHON_3_12,
                 handler=f"{name}.handler",
                 code=lambda_.Code.from_asset(
                     str(SRC_DIR / "mock_backends")
                 ),
-                timeout=Duration.seconds(5),
-                memory_size=256,
+                timeout=Duration.seconds(config.backend_timeout_seconds),
+                memory_size=config.lambda_memory_size,
                 tracing=lambda_.Tracing.ACTIVE,
-                log_retention=logs.RetentionDays.ONE_WEEK,
+                log_retention=log_retention,
                 environment={
-                    "DATA_BUCKET": self.data_bucket.bucket_name,
+                    "DATA_BUCKET": data_layer.data_bucket.bucket_name,
                     "POWERTOOLS_SERVICE_NAME": f"vin-{name}",
                 },
             )
-            self.data_bucket.grant_read(fn)
-            functions[name] = fn
+            data_layer.data_bucket.grant_read(fn)
+            self.backend_functions[name] = fn
 
-        return functions
+        # --- Step Functions: Express Workflow ---
+        self.state_machine = self._create_state_machine(config, log_retention)
 
-    # ------------------------------------------------------------------
-    # Step Functions: Express Workflow
-    # ------------------------------------------------------------------
+        # --- Orchestrator Lambda ---
+        self.orchestrator_fn = lambda_.Function(
+            self,
+            "OrchestratorFunction",
+            function_name=f"{config.function_name_prefix}-orchestrator",
+            runtime=lambda_.Runtime.PYTHON_3_12,
+            handler="handler.handler",
+            code=lambda_.Code.from_asset(str(SRC_DIR / "orchestrator")),
+            timeout=Duration.seconds(config.orchestrator_timeout_seconds),
+            memory_size=config.lambda_memory_size,
+            tracing=lambda_.Tracing.ACTIVE,
+            log_retention=log_retention,
+            environment={
+                "CACHE_TABLE_NAME": data_layer.table.table_name,
+                "EVENT_BUS_NAME": data_layer.event_bus.event_bus_name,
+                "STATE_MACHINE_ARN": self.state_machine.state_machine_arn,
+                "POWERTOOLS_SERVICE_NAME": "vin-orchestrator",
+            },
+        )
 
-    def _create_state_machine(self) -> sfn.StateMachine:
-        # Create invoke tasks for each backend
+        # Grant permissions
+        data_layer.table.grant_read_write_data(self.orchestrator_fn)
+        data_layer.event_bus.grant_put_events_to(self.orchestrator_fn)
+        self.state_machine.grant_start_sync_execution(self.orchestrator_fn)
+
+    def _create_state_machine(
+        self,
+        config: VinDecoderConfig,
+        log_retention: logs.RetentionDays,
+    ) -> sfn.StateMachine:
+        """Build the parallel Express workflow for backend calls."""
         tasks = {}
         for name, fn in self.backend_functions.items():
             tasks[name] = sfn_tasks.LambdaInvoke(
@@ -178,7 +297,6 @@ class VinDecoderStack(cdk.Stack):
                 result_path=f"$.results.{name}",
             )
 
-        # Parallel state: all 4 backends concurrently
         parallel = sfn.Parallel(
             self,
             "ParallelBackendCalls",
@@ -187,19 +305,18 @@ class VinDecoderStack(cdk.Stack):
         for task in tasks.values():
             parallel.branch(task)
 
-        # Log group for state machine
         log_group = logs.LogGroup(
             self,
             "StepFunctionsLogGroup",
             log_group_name="/aws/stepfunctions/vin-decoder-workflow",
-            retention=logs.RetentionDays.ONE_WEEK,
+            retention=log_retention,
             removal_policy=RemovalPolicy.DESTROY,
         )
 
-        state_machine = sfn.StateMachine(
+        return sfn.StateMachine(
             self,
             "VinDecoderWorkflow",
-            state_machine_name="vin-decoder-parallel-workflow",
+            state_machine_name=config.state_machine_name,
             definition_body=sfn.DefinitionBody.from_chainable(parallel),
             state_machine_type=sfn.StateMachineType.EXPRESS,
             tracing_enabled=True,
@@ -212,57 +329,37 @@ class VinDecoderStack(cdk.Stack):
             removal_policy=RemovalPolicy.DESTROY,
         )
 
-        return state_machine
 
-    # ------------------------------------------------------------------
-    # Lambda: Orchestrator
-    # ------------------------------------------------------------------
+# ------------------------------------------------------------------
+# Construct: API Layer (API Gateway)
+# ------------------------------------------------------------------
 
-    def _create_orchestrator_lambda(self) -> lambda_.Function:
-        fn = lambda_.Function(
-            self,
-            "OrchestratorFunction",
-            function_name="vin-decoder-orchestrator",
-            runtime=lambda_.Runtime.PYTHON_3_12,
-            handler="handler.handler",
-            code=lambda_.Code.from_asset(str(SRC_DIR / "orchestrator")),
-            timeout=Duration.seconds(10),
-            memory_size=256,
-            tracing=lambda_.Tracing.ACTIVE,
-            log_retention=logs.RetentionDays.ONE_WEEK,
-            environment={
-                "CACHE_TABLE_NAME": self.table.table_name,
-                "EVENT_BUS_NAME": self.event_bus.event_bus_name,
-                "STATE_MACHINE_ARN": self.state_machine.state_machine_arn,
-                "POWERTOOLS_SERVICE_NAME": "vin-orchestrator",
-            },
-        )
 
-        # Grant permissions
-        self.table.grant_read_write_data(fn)
-        self.event_bus.grant_put_events_to(fn)
-        self.state_machine.grant_start_sync_execution(fn)
+class ApiLayerConstruct(Construct):
+    """Groups API Gateway resources: REST API, usage plan, API key."""
 
-        return fn
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        config: VinDecoderConfig,
+        orchestrator_fn: lambda_.Function,
+    ) -> None:
+        super().__init__(scope, construct_id)
 
-    # ------------------------------------------------------------------
-    # API Gateway
-    # ------------------------------------------------------------------
-
-    def _create_api_gateway(self) -> apigw.RestApi:
-        api = apigw.RestApi(
+        self.api = apigw.RestApi(
             self,
             "VinDecoderApi",
             rest_api_name="VIN Decoder API",
             description="REST API for VIN decoding with parallel backend orchestration",
             deploy_options=apigw.StageOptions(
-                stage_name="v1",
+                stage_name=config.api_stage_name,
                 tracing_enabled=True,
                 metrics_enabled=True,
                 logging_level=apigw.MethodLoggingLevel.INFO,
                 data_trace_enabled=True,
-                throttling_rate_limit=100,
-                throttling_burst_limit=50,
+                throttling_rate_limit=config.throttling_rate_limit,
+                throttling_burst_limit=config.throttling_burst_limit,
             ),
             default_cors_preflight_options=apigw.CorsOptions(
                 allow_origins=apigw.Cors.ALL_ORIGINS,
@@ -271,34 +368,34 @@ class VinDecoderStack(cdk.Stack):
         )
 
         # API Key + Usage Plan
-        api_key = api.add_api_key(
+        api_key = self.api.add_api_key(
             "VinDecoderApiKey",
-            api_key_name="vin-decoder-key",
+            api_key_name=f"{config.function_name_prefix}-key",
         )
 
-        usage_plan = api.add_usage_plan(
+        usage_plan = self.api.add_usage_plan(
             "VinDecoderUsagePlan",
-            name="vin-decoder-usage-plan",
+            name=f"{config.function_name_prefix}-usage-plan",
             throttle=apigw.ThrottleSettings(
-                rate_limit=100,
-                burst_limit=50,
+                rate_limit=config.throttling_rate_limit,
+                burst_limit=config.throttling_burst_limit,
             ),
             quota=apigw.QuotaSettings(
-                limit=10000,
+                limit=config.quota_limit,
                 period=apigw.Period.DAY,
             ),
         )
         usage_plan.add_api_key(api_key)
-        usage_plan.add_api_stage(stage=api.deployment_stage)
+        usage_plan.add_api_stage(stage=self.api.deployment_stage)
 
         # Integration: Lambda proxy
         integration = apigw.LambdaIntegration(
-            self.orchestrator_fn,
+            orchestrator_fn,
             proxy=True,
         )
 
         # Resource: /decode/{vin}
-        decode_resource = api.root.add_resource("decode")
+        decode_resource = self.api.root.add_resource("decode")
         vin_resource = decode_resource.add_resource("{vin}")
         vin_resource.add_method(
             "GET",
@@ -313,31 +410,52 @@ class VinDecoderStack(cdk.Stack):
             api_key_required=True,
         )
 
-        return api
 
-    # ------------------------------------------------------------------
-    # CloudWatch Dashboard
-    # ------------------------------------------------------------------
+# ------------------------------------------------------------------
+# Construct: Observability Layer (CloudWatch Dashboard)
+# ------------------------------------------------------------------
 
-    def _create_dashboard(self) -> cw.Dashboard:
-        dashboard = cw.Dashboard(
+
+class ObservabilityConstruct(Construct):
+    """Groups observability resources: CloudWatch dashboard."""
+
+    def __init__(
+        self,
+        scope: Construct,
+        construct_id: str,
+        config: VinDecoderConfig,
+        api: apigw.RestApi,
+        orchestrator_fn: lambda_.Function,
+        backend_functions: dict[str, lambda_.Function],
+        table: dynamodb.Table,
+        state_machine: sfn.StateMachine,
+    ) -> None:
+        super().__init__(scope, construct_id)
+
+        self.dashboard = cw.Dashboard(
             self,
             "VinDecoderDashboard",
-            dashboard_name="VinDecoder-Operations",
+            dashboard_name=config.dashboard_name,
         )
 
-        # Row 1: API Gateway metrics
-        dashboard.add_widgets(
+        self._add_api_widgets(api)
+        self._add_orchestrator_widgets(orchestrator_fn)
+        self._add_dynamodb_widgets(table)
+        self._add_backend_widgets(backend_functions)
+        self._add_step_functions_widgets(state_machine)
+
+    def _add_api_widgets(self, api: apigw.RestApi) -> None:
+        self.dashboard.add_widgets(
             cw.GraphWidget(
                 title="API Latency (p50 / p90 / p99)",
                 left=[
-                    self.api.metric_latency(
+                    api.metric_latency(
                         statistic="p50", period=Duration.minutes(1)
                     ),
-                    self.api.metric_latency(
+                    api.metric_latency(
                         statistic="p90", period=Duration.minutes(1)
                     ),
-                    self.api.metric_latency(
+                    api.metric_latency(
                         statistic="p99", period=Duration.minutes(1)
                     ),
                 ],
@@ -346,26 +464,24 @@ class VinDecoderStack(cdk.Stack):
             cw.GraphWidget(
                 title="API Requests (4XX / 5XX)",
                 left=[
-                    self.api.metric_client_error(
-                        period=Duration.minutes(1)
-                    ),
-                    self.api.metric_server_error(
-                        period=Duration.minutes(1)
-                    ),
+                    api.metric_client_error(period=Duration.minutes(1)),
+                    api.metric_server_error(period=Duration.minutes(1)),
                 ],
                 width=12,
             ),
         )
 
-        # Row 2: Orchestrator Lambda metrics
-        dashboard.add_widgets(
+    def _add_orchestrator_widgets(
+        self, orchestrator_fn: lambda_.Function
+    ) -> None:
+        self.dashboard.add_widgets(
             cw.GraphWidget(
                 title="Orchestrator Errors & Throttles",
                 left=[
-                    self.orchestrator_fn.metric_errors(
+                    orchestrator_fn.metric_errors(
                         period=Duration.minutes(1)
                     ),
-                    self.orchestrator_fn.metric_throttles(
+                    orchestrator_fn.metric_throttles(
                         period=Duration.minutes(1)
                     ),
                 ],
@@ -374,10 +490,10 @@ class VinDecoderStack(cdk.Stack):
             cw.GraphWidget(
                 title="Orchestrator Duration (p50 / p99)",
                 left=[
-                    self.orchestrator_fn.metric_duration(
+                    orchestrator_fn.metric_duration(
                         statistic="p50", period=Duration.minutes(1)
                     ),
-                    self.orchestrator_fn.metric_duration(
+                    orchestrator_fn.metric_duration(
                         statistic="p99", period=Duration.minutes(1)
                     ),
                 ],
@@ -385,17 +501,17 @@ class VinDecoderStack(cdk.Stack):
             ),
         )
 
-        # Row 3: DynamoDB cache hit ratio (read vs conditional check)
-        dashboard.add_widgets(
+    def _add_dynamodb_widgets(self, table: dynamodb.Table) -> None:
+        self.dashboard.add_widgets(
             cw.GraphWidget(
                 title="DynamoDB Cache - Read Capacity & Throttles",
                 left=[
-                    self.table.metric_consumed_read_capacity_units(
+                    table.metric_consumed_read_capacity_units(
                         period=Duration.minutes(1)
                     ),
                 ],
                 right=[
-                    self.table.metric(
+                    table.metric(
                         "ReadThrottleEvents",
                         statistic="Sum",
                         period=Duration.minutes(1),
@@ -406,7 +522,7 @@ class VinDecoderStack(cdk.Stack):
             cw.SingleValueWidget(
                 title="Cache Table Item Count",
                 metrics=[
-                    self.table.metric(
+                    table.metric(
                         "ItemCount",
                         statistic="Average",
                         period=Duration.minutes(5),
@@ -416,19 +532,21 @@ class VinDecoderStack(cdk.Stack):
             ),
         )
 
-        # Row 4: Per-backend Lambda durations
+    def _add_backend_widgets(
+        self, backend_functions: dict[str, lambda_.Function]
+    ) -> None:
         backend_duration_metrics = [
             fn.metric_duration(
                 statistic="Average", period=Duration.minutes(1)
             )
-            for fn in self.backend_functions.values()
+            for fn in backend_functions.values()
         ]
         backend_error_metrics = [
             fn.metric_errors(period=Duration.minutes(1))
-            for fn in self.backend_functions.values()
+            for fn in backend_functions.values()
         ]
 
-        dashboard.add_widgets(
+        self.dashboard.add_widgets(
             cw.GraphWidget(
                 title="Backend Lambda Duration (avg)",
                 left=backend_duration_metrics,
@@ -441,18 +559,20 @@ class VinDecoderStack(cdk.Stack):
             ),
         )
 
-        # Row 5: Step Functions metrics
-        dashboard.add_widgets(
+    def _add_step_functions_widgets(
+        self, state_machine: sfn.StateMachine
+    ) -> None:
+        self.dashboard.add_widgets(
             cw.GraphWidget(
                 title="Step Functions Executions",
                 left=[
-                    self.state_machine.metric_started(
+                    state_machine.metric_started(
                         period=Duration.minutes(1)
                     ),
-                    self.state_machine.metric_succeeded(
+                    state_machine.metric_succeeded(
                         period=Duration.minutes(1)
                     ),
-                    self.state_machine.metric_failed(
+                    state_machine.metric_failed(
                         period=Duration.minutes(1)
                     ),
                 ],
@@ -461,12 +581,12 @@ class VinDecoderStack(cdk.Stack):
             cw.GraphWidget(
                 title="Step Functions Execution Time",
                 left=[
-                    self.state_machine.metric(
+                    state_machine.metric(
                         "ExecutionTime",
                         statistic="p50",
                         period=Duration.minutes(1),
                     ),
-                    self.state_machine.metric(
+                    state_machine.metric(
                         "ExecutionTime",
                         statistic="p99",
                         period=Duration.minutes(1),
@@ -476,47 +596,109 @@ class VinDecoderStack(cdk.Stack):
             ),
         )
 
-        return dashboard
 
-    # ------------------------------------------------------------------
-    # Stack Outputs
-    # ------------------------------------------------------------------
+# ------------------------------------------------------------------
+# Main Stack — composes the constructs
+# ------------------------------------------------------------------
 
-    def _create_outputs(self) -> None:
+
+class VinDecoderStack(cdk.Stack):
+    """Main stack containing all VIN Decoder resources.
+
+    Organized into logical CDK Constructs:
+    - DataLayerConstruct: DynamoDB, EventBridge, S3
+    - ComputeLayerConstruct: Lambda functions, Step Functions
+    - ApiLayerConstruct: API Gateway, usage plans
+    - ObservabilityConstruct: CloudWatch dashboard
+    """
+
+    def __init__(
+        self, scope: Construct, construct_id: str, **kwargs
+    ) -> None:
+        super().__init__(scope, construct_id, **kwargs)
+
+        # Load configuration from CDK context with defaults
+        config = VinDecoderConfig.from_context(self)
+
+        # --- Data Layer ---
+        data_layer = DataLayerConstruct(self, "DataLayer", config=config)
+
+        # --- Compute Layer ---
+        compute_layer = ComputeLayerConstruct(
+            self, "ComputeLayer", config=config, data_layer=data_layer
+        )
+
+        # --- API Layer ---
+        api_layer = ApiLayerConstruct(
+            self,
+            "ApiLayer",
+            config=config,
+            orchestrator_fn=compute_layer.orchestrator_fn,
+        )
+
+        # --- Observability ---
+        ObservabilityConstruct(
+            self,
+            "Observability",
+            config=config,
+            api=api_layer.api,
+            orchestrator_fn=compute_layer.orchestrator_fn,
+            backend_functions=compute_layer.backend_functions,
+            table=data_layer.table,
+            state_machine=compute_layer.state_machine,
+        )
+
+        # --- Outputs ---
+        self._create_outputs(
+            config=config,
+            data_layer=data_layer,
+            compute_layer=compute_layer,
+            api_layer=api_layer,
+        )
+
+    def _create_outputs(
+        self,
+        config: VinDecoderConfig,
+        data_layer: DataLayerConstruct,
+        compute_layer: ComputeLayerConstruct,
+        api_layer: ApiLayerConstruct,
+    ) -> None:
         cdk.CfnOutput(
             self,
             "ApiUrl",
-            value=self.api.url,
+            value=api_layer.api.url,
             description="VIN Decoder API base URL",
         )
         cdk.CfnOutput(
             self,
             "ApiKeyId",
-            value=self.api.node.find_child("VinDecoderApiKey").key_id,
+            value=api_layer.api.node.find_child(
+                "VinDecoderApiKey"
+            ).key_id,
             description="API Key ID (retrieve value via AWS console or CLI)",
         )
         cdk.CfnOutput(
             self,
             "StateMachineArn",
-            value=self.state_machine.state_machine_arn,
+            value=compute_layer.state_machine.state_machine_arn,
             description="Step Functions state machine ARN",
         )
         cdk.CfnOutput(
             self,
             "CacheTableName",
-            value=self.table.table_name,
+            value=data_layer.table.table_name,
             description="DynamoDB cache table name",
         )
         cdk.CfnOutput(
             self,
             "DataBucketName",
-            value=self.data_bucket.bucket_name,
+            value=data_layer.data_bucket.bucket_name,
             description="S3 bucket for synthetic VIN data",
         )
         cdk.CfnOutput(
             self,
             "EventBusName",
-            value=self.event_bus.event_bus_name,
+            value=data_layer.event_bus.event_bus_name,
             description="EventBridge bus for decode events",
         )
         cdk.CfnOutput(
@@ -524,7 +706,7 @@ class VinDecoderStack(cdk.Stack):
             "DashboardUrl",
             value=(
                 f"https://console.aws.amazon.com/cloudwatch/home"
-                f"#dashboards:name=VinDecoder-Operations"
+                f"#dashboards:name={config.dashboard_name}"
             ),
             description="CloudWatch dashboard URL",
         )

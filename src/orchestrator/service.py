@@ -200,7 +200,7 @@ def _call_backends_parallel(vin: str, year: int, make: str, model: str, mileage:
         "valuation": call_valuation,
     }
 
-    with ThreadPoolExecutor(max_workers=4) as executor:
+    with ThreadPoolExecutor(max_workers=len(tasks)) as executor:
         futures = {executor.submit(fn): name for name, fn in tasks.items()}
         for future in as_completed(futures, timeout=BACKEND_TIMEOUT_SECONDS):
             name = futures[future]
@@ -208,7 +208,7 @@ def _call_backends_parallel(vin: str, year: int, make: str, model: str, mileage:
                 results[name] = future.result()
             except Exception as exc:
                 logger.warning("Backend %s failed: %s", name, type(exc).__name__)
-                results[name] = {"statusCode": 500, "body": json.dumps({"error": "BACKEND_ERROR", "type": type(exc).__name__})}
+                results[name] = {"statusCode": 500, "body": json.dumps({"error": "BACKEND_ERROR"})}
 
     return results
 

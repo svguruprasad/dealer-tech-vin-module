@@ -19,6 +19,7 @@ MIN_VIN_LENGTH = 11
 # Synthetic data generation parameters
 SYNTHETIC_BASE_YEAR = 2020
 SYNTHETIC_YEAR_RANGE = 7  # generates model years 2020-2026
+MODEL_SEED_DIVISOR = 7  # additional variation in model selection beyond simple modulo
 
 
 def handler(event, context):
@@ -70,7 +71,7 @@ def _generate_synthetic_response(vin: str) -> dict:
 
     make = makes[char_sum % len(makes)]
     models = models_map[make]
-    model = models[(char_sum // 7) % len(models)]
+    model = models[(char_sum // MODEL_SEED_DIVISOR) % len(models)]
 
     engines = ["2.0L I4", "2.5L I4", "3.5L V6", "5.0L V8", "Electric Motor", "2.0L I4 Turbo"]
     drive_types = ["FWD", "RWD", "AWD", "4WD"]

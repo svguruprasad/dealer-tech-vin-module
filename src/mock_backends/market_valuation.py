@@ -14,7 +14,8 @@ import time
 # Synthetic valuation model parameters
 CURRENT_YEAR = 2026
 BASE_VALUE = 35000  # starting MSRP for average vehicle in synthetic data
-VALUE_VARIANCE_STEPS = 20  # number of $1000 steps for seed-based variance
+VALUE_VARIANCE_STEPS = 20  # number of steps for seed-based variance
+VALUE_STEP_DOLLARS = 1000  # dollar increment per variance step
 ANNUAL_DEPRECIATION_RATE = 0.12  # 12% per year
 MAX_DEPRECIATION = 0.85  # cap at 85% total depreciation
 MIN_MILEAGE_FACTOR = 0.5  # floor for high-mileage devaluation
@@ -67,7 +68,7 @@ def _generate_synthetic_response(year: int, make: str, model: str, mileage: int,
     """Generate deterministic synthetic valuation data."""
     seed = sum(ord(c) for c in f"{year}{make}{model}")
 
-    base_value = BASE_VALUE + (seed % VALUE_VARIANCE_STEPS) * 1000
+    base_value = BASE_VALUE + (seed % VALUE_VARIANCE_STEPS) * VALUE_STEP_DOLLARS
     age = max(0, CURRENT_YEAR - (year or CURRENT_YEAR))
     depreciation = min(MAX_DEPRECIATION, age * ANNUAL_DEPRECIATION_RATE)
     mileage_factor = max(MIN_MILEAGE_FACTOR, 1 - (mileage / MAX_MILEAGE_FOR_FACTOR))

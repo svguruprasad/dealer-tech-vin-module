@@ -106,6 +106,8 @@ def _resolve_model_year(year_code: str | None, vds: str) -> list[int]:
 
     if len(vds) >= 4:
         seventh_char = vds[3]
+        # Per VIN standard: position 7 (VDS char 4) being numeric indicates
+        # the earlier year in the 30-year cycle; alphabetic indicates the later
         if seventh_char.isdigit():
             return [years[0]]
         else:
