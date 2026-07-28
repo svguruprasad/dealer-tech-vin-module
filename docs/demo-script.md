@@ -3,6 +3,12 @@
 Talk naturally. This is a guide, not something to read word for word.
 Target: 10-15 minutes.
 
+## Before Recording
+- Terminal open at: `/Users/svguru/CDE/dealer-tech-vin-module`
+- VS Code open with the project folder
+- Stack already deployed (done)
+- Browser tab open to: https://console.aws.amazon.com/cloudwatch/home#dashboards:name=VinDecoder-Operations
+
 ---
 
 ## Opening (30 seconds)
@@ -37,7 +43,9 @@ All backends are mocked with synthetic data for this engagement. The key thing i
 
 ## 3. Repo Navigation (1-2 minutes)
 
-"Let me walk through the repo structure... [show terminal or file tree]
+[Switch to VS Code — show the file tree in the sidebar]
+
+"Let me walk through the repo structure.
 
 - `src/vin_decoder/` — this is the core module. Parser, validator, decoder, constants. Pure Python, no AWS dependencies.
 - `src/mock_backends/` — four Lambda functions, one per external service. Each has configurable latency and failure injection.
@@ -47,6 +55,8 @@ All backends are mocked with synthetic data for this engagement. The key thing i
 - `docs/` — ADRs, integration guide, operational runbook, cost analysis, API reference, security considerations, CI/CD pipeline design.
 
 If you're another SA picking this up, you'd start at the README, run `uv sync`, run `uv run pytest`, see 53 tests pass, and know exactly where everything lives."
+
+[Switch back to terminal]
 
 ---
 
@@ -77,7 +87,7 @@ It's deployed now. Let me hit the live API..."
 
 [run: bash scripts/test-deployed-api.sh]
 
-"So Test 1 — I send a Tesla VIN, I get back the full decode. Year, make, model, EV detected, trim data, recalls, valuation. All from the live API Gateway endpoint.
+"So Test 1 — I send a Tesla VIN, I get back the full decode. Year, make, model, EV detected, trim data, recalls, valuation. All from the live API Gateway endpoint in us-east-1.
 
 Test 2 — Ford VIN with mileage and condition. Now I get wholesale, retail, trade-in values based on those parameters.
 
@@ -87,9 +97,13 @@ Test 4 — same thing via GET with the VIN in the path. Same result.
 
 Test 5 — I hit it without an API key. 403 Forbidden. API key auth is enforced.
 
-And if I open the CloudWatch dashboard... [show browser briefly] ...I can see the requests coming in, latency, error rate — this is what the ops team monitors.
+[Switch to browser — show CloudWatch dashboard]
 
-Teardown is `cdk destroy` — everything has DESTROY removal policy, nothing orphaned."
+And here's the CloudWatch dashboard — I can see the requests coming in, latency percentiles, error rate, per-backend duration. This is what the ops team monitors day to day.
+
+[Switch back to terminal]
+
+Teardown is `cd infra && uv run --project .. cdk destroy` — everything has DESTROY removal policy, nothing orphaned."
 
 ---
 
@@ -147,3 +161,19 @@ But for a one-week sandbox prototype that demonstrates the architecture and give
 ## Close (15 seconds)
 
 "That's the VIN decoder module. Scope doc committed to this, code delivers exactly this, customer can take it forward. Happy to answer any questions."
+
+---
+
+## Commands to Run On Camera (Quick Reference)
+
+All from: `cd /Users/svguru/CDE/dealer-tech-vin-module`
+
+```bash
+# Show tests passing
+uv run pytest tests/ -v
+
+# Hit the live deployed API (5 tests)
+bash scripts/test-deployed-api.sh
+```
+
+That's it. Two commands. Rest is narration + showing code in VS Code + CloudWatch in browser.

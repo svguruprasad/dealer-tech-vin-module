@@ -7,7 +7,7 @@ and formats the response. All business logic lives in service.py.
 import json
 import logging
 
-from .service import decode_vin, DEFAULT_MILEAGE, DEFAULT_CONDITION
+from orchestrator.service import decode_vin, DEFAULT_MILEAGE, DEFAULT_CONDITION
 
 logger = logging.getLogger(__name__)
 

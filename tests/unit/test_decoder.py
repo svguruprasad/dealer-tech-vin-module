@@ -1,7 +1,7 @@
 """Tests for VIN structure decoding."""
 
 import pytest
-from src.vin_decoder.decoder import decode_vin_structure
+from vin_decoder.decoder import decode_vin_structure
 
 
 class TestDecodeVinStructure:

@@ -12,7 +12,7 @@ os.environ["VALUATION_LATENCY_MS"] = "0"
 os.environ["NHTSA_FAILURE_RATE"] = "0"
 os.environ["RECALL_FAILURE_RATE"] = "0"
 
-from src.orchestrator.handler import handler
+from orchestrator.handler import handler
 
 
 class TestOrchestrator:

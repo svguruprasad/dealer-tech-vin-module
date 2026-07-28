@@ -13,9 +13,9 @@ os.environ["VALUATION_LATENCY_MS"] = "0"
 os.environ["NHTSA_FAILURE_RATE"] = "0"
 os.environ["RECALL_FAILURE_RATE"] = "0"
 
-from src.vin_decoder.validator import validate_vin
-from src.vin_decoder.decoder import decode_vin_structure
-from src.orchestrator.handler import handler as orchestrator_handler
+from vin_decoder.validator import validate_vin
+from vin_decoder.decoder import decode_vin_structure
+from orchestrator.handler import handler as orchestrator_handler
 
 
 DATA_PATH = Path(__file__).parent.parent.parent / "data" / "synthetic" / "test_vins.json"

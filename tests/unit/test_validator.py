@@ -1,7 +1,7 @@
 """Tests for VIN validation logic."""
 
 import pytest
-from src.vin_decoder.validator import validate_vin, validate_check_digit
+from vin_decoder.validator import validate_vin, validate_check_digit
 
 
 class TestValidateVin:

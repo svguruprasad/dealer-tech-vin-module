@@ -14,8 +14,8 @@ from datetime import datetime, timezone
 
 import boto3
 
-from ..vin_decoder import decode_vin_structure
-from ..mock_backends import nhtsa_vpic, trim_package, recall_safety, market_valuation
+from vin_decoder import decode_vin_structure
+from mock_backends import nhtsa_vpic, trim_package, recall_safety, market_valuation
 
 logger = logging.getLogger(__name__)
 

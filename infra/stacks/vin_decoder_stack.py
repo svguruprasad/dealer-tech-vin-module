@@ -231,10 +231,8 @@ class ComputeLayerConstruct(Construct):
                 f"Backend-{name}",
                 function_name=f"{config.function_name_prefix}-{name.replace('_', '-')}",
                 runtime=lambda_.Runtime.PYTHON_3_12,
-                handler=f"{name}.handler",
-                code=lambda_.Code.from_asset(
-                    str(SRC_DIR / "mock_backends")
-                ),
+                handler=f"mock_backends.{name}.handler",
+                code=lambda_.Code.from_asset(str(SRC_DIR)),
                 timeout=Duration.seconds(config.backend_timeout_seconds),
                 memory_size=config.lambda_memory_size,
                 tracing=lambda_.Tracing.ACTIVE,
@@ -256,8 +254,8 @@ class ComputeLayerConstruct(Construct):
             "OrchestratorFunction",
             function_name=f"{config.function_name_prefix}-orchestrator",
             runtime=lambda_.Runtime.PYTHON_3_12,
-            handler="handler.handler",
-            code=lambda_.Code.from_asset(str(SRC_DIR / "orchestrator")),
+            handler="orchestrator.handler.handler",
+            code=lambda_.Code.from_asset(str(SRC_DIR)),
             timeout=Duration.seconds(config.orchestrator_timeout_seconds),
             memory_size=config.lambda_memory_size,
             tracing=lambda_.Tracing.ACTIVE,
