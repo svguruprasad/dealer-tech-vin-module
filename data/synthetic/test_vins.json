@@ -1,0 +1,452 @@
+[
+  {
+    "vin": "1FAHP3F245HT12345",
+    "description": "Ford Fusion, US-manufactured, valid check digit",
+    "category": "domestic",
+    "expected_valid": true,
+    "expected_make": "Ford",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "1G1YY22GX65100001",
+    "description": "Chevrolet Corvette, US-manufactured",
+    "category": "domestic",
+    "expected_valid": true,
+    "expected_make": "Chevrolet",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "1G1ZT53B28F200002",
+    "description": "Chevrolet Malibu, US-manufactured",
+    "category": "domestic",
+    "expected_valid": true,
+    "expected_make": "Chevrolet",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "4T1BF1FK45CU50001",
+    "description": "Toyota Camry, US-manufactured in Kentucky",
+    "category": "domestic",
+    "expected_valid": true,
+    "expected_make": "Toyota",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "5FNRL6H918B000123",
+    "description": "Honda Odyssey, US-manufactured in Alabama",
+    "category": "domestic",
+    "expected_valid": true,
+    "expected_make": "Honda",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "JHMCR6F377CC10001",
+    "description": "Honda Civic, manufactured in Japan",
+    "category": "import_japan",
+    "expected_valid": true,
+    "expected_make": "Honda",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "JHMGE8H365S200002",
+    "description": "Honda Fit, manufactured in Japan",
+    "category": "import_japan",
+    "expected_valid": true,
+    "expected_make": "Honda",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "JTDKN3DU05A300003",
+    "description": "Toyota Prius, manufactured in Japan",
+    "category": "import_japan",
+    "expected_valid": true,
+    "expected_make": "Toyota",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "JN1TBNT300Z400004",
+    "description": "Nissan Skyline, manufactured in Japan",
+    "category": "import_japan",
+    "expected_valid": true,
+    "expected_make": "Nissan",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "JF1VA1E637G500005",
+    "description": "Subaru WRX, manufactured in Japan",
+    "category": "import_japan",
+    "expected_valid": true,
+    "expected_make": "Subaru",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "WBA8E9C507GK10001",
+    "description": "BMW 3 Series, manufactured in Germany",
+    "category": "import_europe",
+    "expected_valid": true,
+    "expected_make": "BMW",
+    "expected_country": "Germany",
+    "expected_ev": false
+  },
+  {
+    "vin": "WBAPH5C598BA20002",
+    "description": "BMW 5 Series, manufactured in Germany",
+    "category": "import_europe",
+    "expected_valid": true,
+    "expected_make": "BMW",
+    "expected_country": "Germany",
+    "expected_ev": false
+  },
+  {
+    "vin": "WDDGF8AB85R300003",
+    "description": "Mercedes-Benz C-Class, manufactured in Germany",
+    "category": "import_europe",
+    "expected_valid": true,
+    "expected_make": "Mercedes-Benz",
+    "expected_country": "Germany",
+    "expected_ev": false
+  },
+  {
+    "vin": "YV1CZ592X6L100001",
+    "description": "Volvo XC90, manufactured in Sweden",
+    "category": "import_europe",
+    "expected_valid": true,
+    "expected_make": "Volvo",
+    "expected_country": "Sweden",
+    "expected_ev": false
+  },
+  {
+    "vin": "YV1LFA2B78D200002",
+    "description": "Volvo S60, manufactured in Sweden",
+    "category": "import_europe",
+    "expected_valid": true,
+    "expected_make": "Volvo",
+    "expected_country": "Sweden",
+    "expected_ev": false
+  },
+  {
+    "vin": "KMHD35LH35U100001",
+    "description": "Hyundai Elantra, manufactured in Korea",
+    "category": "import_korea",
+    "expected_valid": true,
+    "expected_make": "Hyundai",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "KMHGN4JE76U200002",
+    "description": "Hyundai Sonata, manufactured in Korea",
+    "category": "import_korea",
+    "expected_valid": true,
+    "expected_make": "Hyundai",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "KNDPM3AC37D300003",
+    "description": "Kia Sportage, manufactured in Korea",
+    "category": "import_korea",
+    "expected_valid": true,
+    "expected_make": "Kia",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "KNDJP3A598E400004",
+    "description": "Kia Soul, manufactured in Korea",
+    "category": "import_korea",
+    "expected_valid": true,
+    "expected_make": "Kia",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "KMHC75LH99M500005",
+    "description": "Hyundai Tucson, manufactured in Korea",
+    "category": "import_korea",
+    "expected_valid": true,
+    "expected_make": "Hyundai",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "5YJ3E1EA57F100001",
+    "description": "Tesla Model 3, Long Range, US-manufactured",
+    "category": "ev",
+    "expected_valid": true,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "5YJSA1E4X8F200002",
+    "description": "Tesla Model S, Performance, US-manufactured",
+    "category": "ev",
+    "expected_valid": true,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "5YJXCAE236F300003",
+    "description": "Tesla Model X, US-manufactured",
+    "category": "ev",
+    "expected_valid": true,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "5YKR3FAKX9N400004",
+    "description": "Tesla Model Y, newer WMI code",
+    "category": "ev",
+    "expected_valid": true,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "7A4BFAEK38N500005",
+    "description": "Tesla Cybertruck, newer WMI code",
+    "category": "ev",
+    "expected_valid": true,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "1FAHP3F275HT12345",
+    "description": "Ford Fusion with deliberately wrong check digit",
+    "category": "invalid_check_digit",
+    "expected_valid": false,
+    "expected_make": "Ford",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "WBAPH5C528BA20002",
+    "description": "BMW 5 Series with wrong check digit",
+    "category": "invalid_check_digit",
+    "expected_valid": false,
+    "expected_make": "BMW",
+    "expected_country": "Germany",
+    "expected_ev": false
+  },
+  {
+    "vin": "5YJ3E1EA87F100001",
+    "description": "Tesla Model 3 with wrong check digit",
+    "category": "invalid_check_digit",
+    "expected_valid": false,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "JHMCR6F307CC10001",
+    "description": "Honda Civic (Japan) with wrong check digit",
+    "category": "invalid_check_digit",
+    "expected_valid": false,
+    "expected_make": "Honda",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "KMHD35LH65U100001",
+    "description": "Hyundai Elantra with wrong check digit",
+    "category": "invalid_check_digit",
+    "expected_valid": false,
+    "expected_make": "Hyundai",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "1FAHP3F2I5HT12345",
+    "description": "Contains letter I at position 9",
+    "category": "invalid_characters",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "WBAO8E9C57GK10001",
+    "description": "Contains letter O in WMI",
+    "category": "invalid_characters",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "1G1YY22Q065100001",
+    "description": "Contains letter Q in VDS",
+    "category": "invalid_characters",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "5YJSA1EOAF200002",
+    "description": "Tesla with O in VDS, 16 chars",
+    "category": "invalid_characters",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "JHMIQ6F307CC10001",
+    "description": "Honda with I and Q in descriptor",
+    "category": "invalid_characters",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "1FAHP3F245H",
+    "description": "Ford VIN truncated to 11 characters",
+    "category": "incomplete",
+    "expected_valid": false,
+    "expected_make": "Ford",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "WBA8E9C507GK1",
+    "description": "BMW VIN truncated to 13 characters",
+    "category": "incomplete",
+    "expected_valid": false,
+    "expected_make": "BMW",
+    "expected_country": "Germany",
+    "expected_ev": false
+  },
+  {
+    "vin": "5YJ3E1EA57F1000",
+    "description": "Tesla VIN truncated to 15 characters",
+    "category": "incomplete",
+    "expected_valid": false,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  },
+  {
+    "vin": "JHMCR6F377CC",
+    "description": "Honda Japan VIN truncated to 12 characters",
+    "category": "incomplete",
+    "expected_valid": false,
+    "expected_make": "Honda",
+    "expected_country": "Japan",
+    "expected_ev": false
+  },
+  {
+    "vin": "KMHD35LH35U10000",
+    "description": "Hyundai VIN truncated to 16 characters",
+    "category": "incomplete",
+    "expected_valid": false,
+    "expected_make": "Hyundai",
+    "expected_country": "South Korea",
+    "expected_ev": false
+  },
+  {
+    "vin": "",
+    "description": "Empty string",
+    "category": "malformed",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "1FA",
+    "description": "Only 3 characters (WMI only)",
+    "category": "malformed",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "ABCDE",
+    "description": "5 random characters",
+    "category": "malformed",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "1FAHP3F245HT12345EXTRA",
+    "description": "Valid VIN with extra characters appended (22 chars)",
+    "category": "malformed",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "1FAHP3F2!5HT1234*",
+    "description": "Contains special characters ! and *",
+    "category": "malformed",
+    "expected_valid": false,
+    "expected_make": null,
+    "expected_country": null,
+    "expected_ev": false
+  },
+  {
+    "vin": "1FAHP3F275F112345",
+    "description": "Ford fleet vehicle, sequential starts with F",
+    "category": "fleet",
+    "expected_valid": true,
+    "expected_make": "Ford",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "1G1ZT53B28R200001",
+    "description": "Chevrolet fleet/rental vehicle, sequential starts with R",
+    "category": "fleet",
+    "expected_valid": true,
+    "expected_make": "Chevrolet",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "4T1BF1FKX5F350001",
+    "description": "Toyota Camry fleet vehicle, sequential starts with F",
+    "category": "fleet",
+    "expected_valid": true,
+    "expected_make": "Toyota",
+    "expected_country": "United States",
+    "expected_ev": false
+  },
+  {
+    "vin": "WBA8E9C587R410001",
+    "description": "BMW fleet/rental vehicle, sequential starts with R",
+    "category": "fleet",
+    "expected_valid": true,
+    "expected_make": "BMW",
+    "expected_country": "Germany",
+    "expected_ev": false
+  },
+  {
+    "vin": "5YJ3E1EA07F500001",
+    "description": "Tesla Model 3 fleet vehicle, sequential starts with F",
+    "category": "fleet",
+    "expected_valid": true,
+    "expected_make": "Tesla",
+    "expected_country": "United States",
+    "expected_ev": true
+  }
+]
