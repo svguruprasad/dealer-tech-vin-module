@@ -13,6 +13,14 @@ import os
 import time
 import random
 
+# Minimum VIN length for partial decode (positions 1-11 provide WMI + VDS + plant)
+MIN_VIN_LENGTH = 11
+
+# Synthetic data generation parameters
+SYNTHETIC_BASE_YEAR = 2020
+SYNTHETIC_YEAR_RANGE = 7  # generates model years 2020-2026
+
+
 def handler(event, context):
     """Lambda handler for NHTSA vPIC mock."""
     latency_ms = int(os.environ.get("NHTSA_LATENCY_MS", "200"))
@@ -30,10 +38,10 @@ def handler(event, context):
         }
 
     vin = event.get("vin", "")
-    if not vin or len(vin) < 11:
+    if not vin or len(vin) < MIN_VIN_LENGTH:
         return {
             "statusCode": 400,
-            "body": json.dumps({"error": "INVALID_VIN", "message": "VIN must be at least 11 characters"}),
+            "body": json.dumps({"error": "INVALID_VIN", "message": f"VIN must be at least {MIN_VIN_LENGTH} characters"}),
         }
 
     vehicle_data = _generate_synthetic_response(vin)
@@ -70,7 +78,7 @@ def _generate_synthetic_response(vin: str) -> dict:
     body_classes = ["Sedan", "SUV", "Pickup Truck", "Coupe", "Hatchback", "Crossover"]
 
     year_code = vin[9] if len(vin) >= 10 else "T"
-    year = 2020 + (ord(year_code) % 7)
+    year = SYNTHETIC_BASE_YEAR + (ord(year_code) % SYNTHETIC_YEAR_RANGE)
 
     return {
         "vin": vin,

@@ -11,6 +11,33 @@ import json
 import os
 import time
 
+# Synthetic valuation model parameters
+CURRENT_YEAR = 2026
+BASE_VALUE = 35000  # starting MSRP for average vehicle in synthetic data
+VALUE_VARIANCE_STEPS = 20  # number of $1000 steps for seed-based variance
+ANNUAL_DEPRECIATION_RATE = 0.12  # 12% per year
+MAX_DEPRECIATION = 0.85  # cap at 85% total depreciation
+MIN_MILEAGE_FACTOR = 0.5  # floor for high-mileage devaluation
+MAX_MILEAGE_FOR_FACTOR = 200000  # mileage at which factor hits minimum
+
+# Condition adjustments (industry-typical percentage multipliers)
+CONDITION_MULTIPLIERS = {
+    "excellent": 1.10,
+    "good": 1.00,
+    "fair": 0.85,
+    "poor": 0.65,
+}
+
+# Valuation type factors relative to adjusted market value
+WHOLESALE_FACTOR = 0.82  # dealer auction price
+RETAIL_FACTOR = 1.08  # consumer-facing lot price
+TRADE_IN_FACTOR = 0.88  # dealer trade-in offer
+
+# Market timing parameters
+MIN_DAYS_ON_MARKET = 25  # fastest-moving vehicles
+DAYS_ON_MARKET_VARIANCE = 40  # range above minimum (25-65 days)
+
+
 def handler(event, context):
     """Lambda handler for Market Valuation mock."""
     latency_ms = int(os.environ.get("VALUATION_LATENCY_MS", "100"))
@@ -39,26 +66,19 @@ def handler(event, context):
 def _generate_synthetic_response(year: int, make: str, model: str, mileage: int, condition: str) -> dict:
     """Generate deterministic synthetic valuation data."""
     seed = sum(ord(c) for c in f"{year}{make}{model}")
-    current_year = 2026
 
-    base_value = 35000 + (seed % 20) * 1000
-    age = max(0, current_year - (year or current_year))
-    depreciation = min(0.85, age * 0.12)
-    mileage_factor = max(0.5, 1 - (mileage / 200000))
+    base_value = BASE_VALUE + (seed % VALUE_VARIANCE_STEPS) * 1000
+    age = max(0, CURRENT_YEAR - (year or CURRENT_YEAR))
+    depreciation = min(MAX_DEPRECIATION, age * ANNUAL_DEPRECIATION_RATE)
+    mileage_factor = max(MIN_MILEAGE_FACTOR, 1 - (mileage / MAX_MILEAGE_FOR_FACTOR))
 
-    condition_multipliers = {
-        "excellent": 1.10,
-        "good": 1.00,
-        "fair": 0.85,
-        "poor": 0.65,
-    }
-    condition_mult = condition_multipliers.get(condition.lower(), 1.0)
+    condition_mult = CONDITION_MULTIPLIERS.get(condition.lower(), 1.0)
 
     adjusted_value = base_value * (1 - depreciation) * mileage_factor * condition_mult
 
-    wholesale = int(adjusted_value * 0.82)
-    retail = int(adjusted_value * 1.08)
-    trade_in = int(adjusted_value * 0.88)
+    wholesale = int(adjusted_value * WHOLESALE_FACTOR)
+    retail = int(adjusted_value * RETAIL_FACTOR)
+    trade_in = int(adjusted_value * TRADE_IN_FACTOR)
 
     trends = ["stable", "increasing", "decreasing"]
     trend = trends[seed % len(trends)]
@@ -73,7 +93,7 @@ def _generate_synthetic_response(year: int, make: str, model: str, mileage: int,
         "retail_value": retail,
         "trade_in_value": trade_in,
         "price_trend": trend,
-        "days_on_market_avg": 25 + (seed % 40),
+        "days_on_market_avg": MIN_DAYS_ON_MARKET + (seed % DAYS_ON_MARKET_VARIANCE),
         "demand_score": round(0.4 + (seed % 6) / 10, 1),
         "source": "market_valuation_mock",
     }
